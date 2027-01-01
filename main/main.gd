@@ -1,5 +1,5 @@
 extends Node3D
-## Root controller for Fold Billiards (8-Ball, 9-Ball, Practice, AI, SFX, GitHub updater).
+## Root controller for Fold Billiards (8-Ball, 9-Ball, Practice, AI, SFX, Pixel style, Updater).
 ## Connects TableVisuals, BilliardsPhysics, MatchRules, BilliardsAI, SfxPlayer, and GameHud.
 
 @export var table_config: TableConfig = preload("res://config/table_config.tres")
@@ -7,6 +7,7 @@ extends Node3D
 
 @onready var table_visuals: TableVisuals = $Table
 @onready var camera: Camera3D = $Camera3D
+@onready var pixel_filter: ColorRect = $PixelLayer/PixelFilter
 @onready var hud: GameHud = $CanvasLayer/HUD
 
 var state := MatchState.new()
@@ -15,12 +16,15 @@ var updater := AppUpdater.new()
 
 var _pull_power := 0.0
 var _shot_camera := false
+var _pixel_style := true
 var _dragging_aim := false
 var _dragging_cue := false
 var _placement_valid := true
 var _last_drag_pos := Vector2.ZERO
 var _preview_ratio_idx := 0
 var _pending_move := false
+var _aim_hold_rate := 0.0
+var _aim_hold_delay := 0.0
 
 var _vs_ai := true
 var _ai_difficulty := 1
@@ -53,7 +57,8 @@ func _ready() -> void:
 	updater.update_available.connect(_on_update_available)
 
 	state.mode = MatchState.Mode.EIGHT_BALL
-	table_visuals.setup(table_config)
+	table_visuals.setup(table_config, _pixel_style)
+	_apply_pixel_filter()
 	_start_new_rack()
 	_connect_hud()
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -66,12 +71,15 @@ func _connect_hud() -> void:
 	hud.power_changed.connect(func(p: float) -> void: _pull_power = p)
 	hud.shot_released.connect(_on_shot_released)
 	hud.spin_changed.connect(func(s: Vector2) -> void: state.spin = s)
+	hud.aim_nudge.connect(_on_aim_nudge)
+	hud.aim_hold_changed.connect(_on_aim_hold_changed)
 	hud.camera_toggled.connect(_on_toggle_camera)
 	hud.undo_pressed.connect(_on_undo)
 	hud.rerack_pressed.connect(_start_new_rack)
 	hud.mode_selected.connect(_on_mode_selected)
 	hud.opponent_toggled.connect(_on_opponent_toggled)
 	hud.difficulty_selected.connect(_on_difficulty_selected)
+	hud.style_toggled.connect(_on_style_toggled)
 	hud.trick_shot_cycled.connect(_on_trick_shot_cycled)
 	hud.check_update_pressed.connect(func() -> void: updater.check_for_updates(false))
 	hud.download_update_pressed.connect(func() -> void: updater.open_download())
@@ -87,6 +95,8 @@ func _physics_process(delta: float) -> void:
 			_on_balls_settled()
 	elif _ai_phase > 0:
 		_tick_ai(delta)
+	elif _is_human_turn() and _winner == -1 and not hud.is_overlay_open():
+		_tick_fine_aim(delta)
 
 	var can_shoot := _is_human_turn() and not _pending_move and _winner == -1
 	table_visuals.sync_balls(state)
@@ -94,6 +104,49 @@ func _physics_process(delta: float) -> void:
 	table_visuals.update_aim_and_cue(state, show_cue, _pull_power, _placement_valid)
 	hud.set_shot_enabled(can_shoot and _placement_valid)
 	_update_camera(false, delta)
+
+
+func _tick_fine_aim(delta: float) -> void:
+	if absf(_aim_hold_rate) > 1e-4:
+		if _aim_hold_delay > 0.0:
+			_aim_hold_delay -= delta
+		else:
+			state.aim_angle += _aim_hold_rate * delta
+		return
+
+	var key_dir := 0.0
+	if Input.is_key_pressed(KEY_LEFT):
+		key_dir -= 1.0
+	if Input.is_key_pressed(KEY_RIGHT):
+		key_dir += 1.0
+	if key_dir != 0.0:
+		var speed := 0.14 if Input.is_key_pressed(KEY_SHIFT) else 0.55
+		state.aim_angle += key_dir * speed * delta
+
+
+func _on_aim_nudge(delta_rad: float) -> void:
+	if _pending_move or not _is_human_turn() or _winner != -1 or hud.is_overlay_open():
+		return
+	state.aim_angle += delta_rad
+
+
+func _on_aim_hold_changed(rate_rad_per_sec: float) -> void:
+	_aim_hold_rate = rate_rad_per_sec
+	_aim_hold_delay = 0.22 if absf(rate_rad_per_sec) > 1e-4 else 0.0
+
+
+func _on_style_toggled() -> void:
+	_pixel_style = not _pixel_style
+	table_visuals.set_pixel_style(_pixel_style)
+	_apply_pixel_filter()
+	_sync_menu_ui()
+
+
+func _apply_pixel_filter() -> void:
+	var mat := pixel_filter.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("enabled", _pixel_style)
+	pixel_filter.visible = _pixel_style
 
 
 func _record_step_events(ev: Dictionary) -> void:
@@ -219,6 +272,7 @@ func _execute_shot(angle: float, power: float, spin: Vector2) -> void:
 	sfx.play_cue_shot(power)
 	state.ball_in_hand = false
 	_pull_power = 0.0
+	_aim_hold_rate = 0.0
 	_pending_move = true
 	_ai_phase = 0
 	_status_note = ""
@@ -274,6 +328,7 @@ func _start_new_rack() -> void:
 	_pending_move = false
 	_placement_valid = true
 	_pull_power = 0.0
+	_aim_hold_rate = 0.0
 	_status_note = ""
 	if state.mode == MatchState.Mode.PRACTICE and _trick_idx > 0:
 		_status_note = TrickShots.apply_preset(state, table_config, _trick_idx)
@@ -296,6 +351,7 @@ func _on_undo() -> void:
 		_placement_valid = true
 		_winner = -1
 		_ai_phase = 0
+		_aim_hold_rate = 0.0
 		hud.hide_winner()
 		hud.set_spin_display(state.spin)
 		_refresh_status()
@@ -337,7 +393,9 @@ func _on_update_available(version: String, _notes: String, _url: String) -> void
 func _sync_menu_ui() -> void:
 	var names := TrickShots.preset_names()
 	var trick_name: String = names[_trick_idx] if _trick_idx < names.size() else "Rack"
-	hud.set_menu_state(int(state.mode), _vs_ai, _ai_difficulty, trick_name, update_config.app_version)
+	hud.set_menu_state(
+		int(state.mode), _vs_ai, _ai_difficulty, _pixel_style, trick_name, update_config.app_version
+	)
 
 
 func _on_viewport_resized() -> void:
@@ -471,7 +529,7 @@ func _refresh_status() -> void:
 		elif state.ball_in_hand:
 			hint = "Ball in hand: drag cue ball or aim"
 		else:
-			hint = "Drag felt to aim • Pull bar to shoot"
+			hint = "Drag felt or « ‹ › » to aim • Pull bar"
 
 	var posture := FoldLayout.classify(get_viewport().get_visible_rect().size)
 	var posture_names := ["COVER", "UNFOLDED", "LANDSCAPE"]

@@ -5,12 +5,14 @@ Stylized 3D billiards for Android phones, tablets, and foldables built with **Go
 ## Features
 - **Modes:** 8-Ball, 9-Ball, and Practice (with Trick-Shot drills: Rack, Bank Drill, 9-Ball Combo, Follow & Draw).
 - **Opponents:** `Vs AI` (Easy / Med / Hard) or `2P Local` pass-and-play.
+- **Visual Style:** Stylized pixel-art 3D mode (toon shading, ink ball outlines, Bayer 4x4 dithering, pixel cloth/wood textures) with a `STYLE: PIXEL / SMOOTH` toggle in `MENU`.
 - **Foldable Support:** Adaptive safe-area HUD and camera framing for Cover Portrait, Unfolded Square, and Landscape layouts (`F9` previews postures on desktop).
-- **Physics & Audio:** Substepped 2D-plane solver with spin/English, ghost-ball aim guide, and procedural velocity-scaled SFX.
+- **Physics & Audio:** Substepped 2D-plane solver with spin/English, quad-ribbon ghost-ball aim guide, and procedural velocity-scaled SFX.
 - **In-App Updates:** Checks GitHub Releases (`vistrae/fold-billiards`) for newer `.apk` builds and opens the installer link via `OS.shell_open()`.
 
 ## Controls
 - **Drag felt:** Aim cue stick
+- **Arrow keypad (`« ‹ › »`):** Fine & coarse tap/hold aiming (desktop: `Left`/`Right`, hold `Shift` for ultra-fine)
 - **Drag cue ball (ball-in-hand):** Reposition cue ball
 - **Pull right bar:** Charge and release shot
 - **Bottom-left pad:** Set top/draw/side spin (English)
