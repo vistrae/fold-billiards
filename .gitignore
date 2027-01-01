@@ -1,0 +1,10 @@
+# Godot 4 cache & local builds
+.godot/
+build/
+*.translation
+*.tmp
+
+# Never commit signing keys
+*.keystore
+*.jks
+*.p12

@@ -1,0 +1,55 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://table/table_visuals.gd" id="1_vis"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.11, 0.13, 0.16, 1)
+sky_horizon_color = Color(0.18, 0.15, 0.13, 1)
+ground_bottom_color = Color(0.06, 0.05, 0.05, 1)
+ground_horizon_color = Color(0.14, 0.12, 0.11, 1)
+
+[sub_resource type="Sky" id="SkyObj"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="EnvObj"]
+background_mode = 2
+sky = SubResource("SkyObj")
+ambient_light_source = 2
+ambient_light_color = Color(0.68, 0.65, 0.60, 1)
+ambient_light_energy = 0.48
+tonemap_mode = 2
+
+[node name="Table" type="Node3D"]
+script = ExtResource("1_vis")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("EnvObj")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.939693, -0.262003, 0.219846, 0, 0.642788, 0.766044, -0.34202, -0.719846, 0.604023, 0.6, 2.2, 0.4)
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 1.15
+shadow_enabled = true
+shadow_blur = 1.6
+
+[node name="PendantWarm" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.45)
+light_color = Color(1, 0.93, 0.78, 1)
+light_energy = 1.8
+omni_range = 4.2
+omni_attenuation = 1.15
+
+[node name="PendantWarm2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.45)
+light_color = Color(1, 0.93, 0.78, 1)
+light_energy = 1.8
+omni_range = 4.2
+omni_attenuation = 1.15
+
+[node name="GeometryRoot" type="Node3D" parent="."]
+
+[node name="BallsRoot" type="Node3D" parent="."]
+
+[node name="AimGuide" type="MeshInstance3D" parent="."]
+
+[node name="CuePivot" type="Node3D" parent="."]

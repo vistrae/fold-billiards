@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpdateConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://config/update_config.gd" id="1_ucfg"]
+
+[resource]
+script = ExtResource("1_ucfg")
+app_version = "1.0.0"
+version_code = 1
+github_repo = "vistrae/fold-billiards"
+check_on_launch = true
+apk_suffix = ".apk"
