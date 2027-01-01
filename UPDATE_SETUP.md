@@ -1,33 +1,34 @@
 # Fold Billiards — GitHub Releases Auto-Update Setup
 
-Fold Billiards includes a lightweight GitHub Releases updater (`update/updater.gd`) that checks
-`https://api.github.com/repos/<owner>/<repo>/releases/latest` and opens the newest `.apk` asset
-in Android's browser/installer via `OS.shell_open()`.
+Fold Billiards supports **fast `.pck` hot-updates** (typically well under 1 MB, downloaded straight
+inside the app) plus full **`.apk` fallback** if the Godot engine or native Android settings change.
 
-## 1. Point the app at your GitHub repository
-1. Open `config/update_config.tres` (or edit it in Godot Inspector).
-2. Set `github_repo` to `"your-username/your-repo-name"` (the repo can be public; private repos
-   require auth tokens which should not be embedded in an APK).
-3. Keep `app_version` matching `version/name` in `export_presets.cfg`.
+## How It Works
+- `project.godot` boots into `boot/boot.tscn` (`boot/boot.gd`), a tiny immutable loader.
+- On launch, `boot.gd` checks `user://update.pck` + `user://patch_meta.json`. If the patch version
+  is newer than the base APK (`application/config/version`), it mounts it via
+  `ProjectSettings.load_resource_pack("user://update.pck", true)` before loading `main.tscn`.
+- In-app (`update/updater.gd`), **MENU → Check Updates** queries
+  `https://api.github.com/repos/vistrae/fold-billiards/releases/latest`.
+  - If the release attaches `FoldBilliards.pck`, the app downloads it directly, checks its `GDPC`
+    header, saves it atomically, and shows **QUIT TO APPLY** (reopen the app to run the new version).
+  - If a release only attaches `FoldBilliards.apk`, it opens the browser download link as fallback.
 
-## 2. Keep the same signing keystore!
-Android **only** allows an in-place upgrade over an existing install if both APKs share:
-- The exact same `package/unique_name` (`com.antigravity.foldbilliards`).
-- The exact same signing keystore (currently the Godot debug keystore at
-  `%APPDATA%\Godot\keystores\debug.keystore`).
-- A strictly higher `version/code` integer.
-
-Back up your keystore before sharing builds so future updates install smoothly without losing data.
-
-## 3. Publish a new version
-1. Bump `app_version` (e.g. `"1.0.1"`) and `version_code` (e.g. `2`) in:
-   - `config/update_config.tres`
-   - `export_presets.cfg` (`version/name` and `version/code`)
-2. Export the APK:
+## Publishing a Fast Patch (no APK re-install!)
+1. Bump `app_version` in `config/update_config.tres` (e.g. `"1.2.1"`).
+2. Run:
    ```powershell
-   & "H:\Steel Harbor\tools\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path "D:\Antigravity\fold-billiards" --export-debug "Android" "build/FoldBilliards.apk"
+   .\publish_release.ps1 -Tag v1.2.1 -PatchOnly -Notes "Your changes"
    ```
-3. Create a GitHub Release tagged `v1.0.1` and attach `build/FoldBilliards.apk` (or run
-   `./publish_release.ps1 -Tag v1.0.1 -Notes "Bug fixes"` if you have the `gh` CLI signed in).
-4. On your phone, open **MENU → Check Updates** (or relaunch the app); tap **Download v1.0.1**
-   to download and install the update right over the existing app.
+   (Uploads only `FoldBilliards.pck` — existing installs update inside the app!)
+
+## Publishing a Full Release (engine/native changes or new installs)
+1. Bump `app_version` / `version_code` in `config/update_config.tres`, `config/version` in
+   `project.godot`, and `version/name` / `version/code` in `export_presets.cfg`.
+2. Run:
+   ```powershell
+   .\publish_release.ps1 -Tag v1.3.0 -Notes "Major update"
+   ```
+   (Uploads both `FoldBilliards.pck` and `FoldBilliards.apk`.)
+3. Keep signing APKs with the same keystore (`%APPDATA%\Godot\keystores\debug.keystore`) so full
+   APK installs upgrade in place.

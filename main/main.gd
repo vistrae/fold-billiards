@@ -55,6 +55,7 @@ func _ready() -> void:
 	updater.configure(update_config)
 	updater.status_changed.connect(hud.set_update_status)
 	updater.update_available.connect(_on_update_available)
+	updater.patch_ready.connect(hud.show_patch_ready)
 
 	state.mode = MatchState.Mode.EIGHT_BALL
 	table_visuals.setup(table_config, _pixel_style)
@@ -82,7 +83,7 @@ func _connect_hud() -> void:
 	hud.style_toggled.connect(_on_style_toggled)
 	hud.trick_shot_cycled.connect(_on_trick_shot_cycled)
 	hud.check_update_pressed.connect(func() -> void: updater.check_for_updates(false))
-	hud.download_update_pressed.connect(func() -> void: updater.open_download())
+	hud.download_update_pressed.connect(func() -> void: updater.apply_update())
 
 
 func _physics_process(delta: float) -> void:
@@ -386,15 +387,15 @@ func _on_trick_shot_cycled() -> void:
 	_start_new_rack()
 
 
-func _on_update_available(version: String, _notes: String, _url: String) -> void:
-	hud.show_update_download(version)
+func _on_update_available(version: String, is_patch: bool, _url: String) -> void:
+	hud.show_update_download(version, is_patch)
 
 
 func _sync_menu_ui() -> void:
 	var names := TrickShots.preset_names()
 	var trick_name: String = names[_trick_idx] if _trick_idx < names.size() else "Rack"
 	hud.set_menu_state(
-		int(state.mode), _vs_ai, _ai_difficulty, _pixel_style, trick_name, update_config.app_version
+		int(state.mode), _vs_ai, _ai_difficulty, _pixel_style, trick_name, updater.active_version()
 	)
 
 
@@ -533,4 +534,4 @@ func _refresh_status() -> void:
 
 	var posture := FoldLayout.classify(get_viewport().get_visible_rect().size)
 	var posture_names := ["COVER", "UNFOLDED", "LANDSCAPE"]
-	hud.set_status(header, hint, "LAYOUT: %s • v%s" % [posture_names[int(posture)], update_config.app_version])
+	hud.set_status(header, hint, "LAYOUT: %s • v%s" % [posture_names[int(posture)], updater.active_version()])

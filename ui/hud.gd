@@ -203,9 +203,15 @@ func set_update_status(text: String) -> void:
 	update_status.text = text
 
 
-func show_update_download(version: String) -> void:
+func show_update_download(version: String, is_patch: bool = true) -> void:
 	btn_download_update.visible = true
-	btn_download_update.text = "DOWNLOAD %s" % version
+	btn_download_update.text = ("PATCH %s (FAST)" % version) if is_patch else ("DOWNLOAD APK %s" % version)
+	btn_menu.text = "MENU •"
+
+
+func show_patch_ready(version: String) -> void:
+	btn_download_update.visible = true
+	btn_download_update.text = "QUIT TO APPLY %s" % version
 	btn_menu.text = "MENU •"
 
 

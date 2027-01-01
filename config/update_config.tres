@@ -4,8 +4,9 @@
 
 [resource]
 script = ExtResource("1_ucfg")
-app_version = "1.1.0"
-version_code = 2
+app_version = "1.2.0"
+version_code = 3
 github_repo = "vistrae/fold-billiards"
 check_on_launch = true
+pck_suffix = ".pck"
 apk_suffix = ".apk"

@@ -98,3 +98,18 @@ func _test_version_compare() -> void:
 	assert(AppUpdater.compare_versions("1.0.0", "v1.0.0") == 0, "equal versions")
 	assert(AppUpdater.compare_versions("1.0.0", "1.1.0") == -1, "1.0.0 < 1.1.0")
 	assert(AppUpdater.compare_versions("1.2", "1.2.0") == 0, "missing patch equals 0")
+
+	var tmp_pck := "user://_test_validate.pck"
+	var bad := FileAccess.open(tmp_pck, FileAccess.WRITE)
+	bad.store_string("not a pck")
+	bad.close()
+	assert(not AppUpdater.validate_pck_file(tmp_pck), "Corrupt file must fail PCK check")
+
+	var good := FileAccess.open(tmp_pck, FileAccess.WRITE)
+	good.store_buffer("GDPC".to_ascii_buffer())
+	var pad := PackedByteArray()
+	pad.resize(2048)
+	good.store_buffer(pad)
+	good.close()
+	assert(AppUpdater.validate_pck_file(tmp_pck), "Valid GDPC header must pass PCK check")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_pck))
