@@ -47,7 +47,7 @@ func setup(cfg: TableConfig) -> void:
 	_shadow_tex = PixelArtAssets.build_shadow_texture(16)
 
 	_bg_rect = ColorRect.new()
-	_bg_rect.color = Color(0.115, 0.085, 0.09)
+	_bg_rect.color = Color(0.115, 0.038, 0.092)
 	_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg_rect)
 
@@ -110,20 +110,22 @@ func _fit_table_transform(state: MatchState, vp_size: Vector2) -> void:
 	var is_land := (posture == FoldLayout.Posture.LANDSCAPE)
 	var rot := -PI * 0.5 if is_land else 0.0
 
-	var avail_w := vp_size.x - (24.0 if posture == FoldLayout.Posture.COVER else (280.0 if is_land else 340.0))
-	var avail_h := vp_size.y - (310.0 if posture == FoldLayout.Posture.COVER else (130.0 if is_land else 64.0))
+	var avail_w := vp_size.x - (136.0 if posture == FoldLayout.Posture.COVER else (300.0 if is_land else 340.0))
+	var avail_h := vp_size.y - (285.0 if posture == FoldLayout.Posture.COVER else (130.0 if is_land else 175.0))
 	var eff_w := _table_h if is_land else _table_w
 	var eff_h := _table_w if is_land else _table_h
 	var fit_scale := minf(avail_w / eff_w, avail_h / eff_h)
 
 	var target_pos := Vector2(vp_size.x * 0.5, vp_size.y * 0.5)
 	if posture == FoldLayout.Posture.COVER:
-		target_pos.y = vp_size.y * 0.5 - 32.0
+		target_pos.y = vp_size.y * 0.5 - 64.0
+		target_pos.x = vp_size.x * 0.5 - 8.0
 	elif is_land:
 		target_pos.y = vp_size.y * 0.5 - 30.0
-		target_pos.x = vp_size.x * 0.5 + 18.0
+		target_pos.x = vp_size.x * 0.5 + 8.0
 	elif posture == FoldLayout.Posture.UNFOLDED:
-		target_pos.x = vp_size.x * 0.5 + 10.0
+		target_pos.y = vp_size.y * 0.5 - 42.0
+		target_pos.x = vp_size.x * 0.5 - 6.0
 
 	var cue := state.get_ball(0)
 	if _zoom_cue and not cue.is_empty() and not cue["pocketed"]:

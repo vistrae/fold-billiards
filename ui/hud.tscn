@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://ui/power_bar.gd" id="2_pow"]
 [ext_resource type="Script" path="res://ui/spin_pad.gd" id="3_spin"]
+[ext_resource type="Script" path="res://ui/ornate_aim_bar.gd" id="4_aim"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -14,99 +15,46 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
 
-[node name="StatusPanel" type="PanelContainer" parent="."]
-offset_left = 18.0
-offset_top = 20.0
-offset_right = 380.0
-offset_bottom = 96.0
-
-[node name="VBox" type="VBoxContainer" parent="StatusPanel"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="ModeLabel" type="Label" parent="StatusPanel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
+[node name="TurnBadge" type="Label" parent="."]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 340.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(0.99, 0.85, 0.42, 0.92)
+theme_override_colors/font_outline_color = Color(0.08, 0.03, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20
 text = "8-BALL • P1"
 
-[node name="InfoLabel" type="Label" parent="StatusPanel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
+[node name="ToastLabel" type="Label" parent="."]
+visible = false
+offset_left = 20.0
+offset_top = 56.0
+offset_right = 460.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.98, 0.94, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.03, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
 autowrap_mode = 2
-text = "Drag table to aim • Pull bar to shoot"
+text = ""
 
-[node name="PostureLabel" type="Label" parent="StatusPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.72, 0.42, 1)
-theme_override_font_sizes/font_size = 13
-text = "LAYOUT: COVER"
+[node name="BtnMenu" type="TextureButton" parent="."]
+texture_filter = 1
+offset_left = 970.0
+offset_top = 20.0
+offset_right = 1054.0
+offset_bottom = 104.0
+ignore_texture_size = true
+stretch_mode = 5
 
-[node name="ActionRow" type="BoxContainer" parent="."]
-offset_left = 18.0
-offset_top = 128.0
-offset_right = 174.0
-offset_bottom = 356.0
-theme_override_constants/separation = 8
-vertical = true
-
-[node name="BtnMenu" type="Button" parent="ActionRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "MENU"
-
-[node name="BtnCam" type="Button" parent="ActionRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "CAM"
-
-[node name="BtnUndo" type="Button" parent="ActionRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "UNDO"
-
-[node name="BtnRerack" type="Button" parent="ActionRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "RE-RACK"
-
-[node name="FineAimRow" type="HBoxContainer" parent="."]
-offset_left = 150.0
-offset_top = 1560.0
-offset_right = 390.0
-offset_bottom = 1614.0
-theme_override_constants/separation = 6
-
-[node name="BtnAimCoarseL" type="Button" parent="FineAimRow"]
-custom_minimum_size = Vector2(54, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "«"
-
-[node name="BtnAimFineL" type="Button" parent="FineAimRow"]
-custom_minimum_size = Vector2(54, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
-text = "‹"
-
-[node name="BtnAimFineR" type="Button" parent="FineAimRow"]
-custom_minimum_size = Vector2(54, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
-text = "›"
-
-[node name="BtnAimCoarseR" type="Button" parent="FineAimRow"]
-custom_minimum_size = Vector2(54, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "»"
+[node name="OrnateAimBar" type="Control" parent="."]
+offset_left = 220.0
+offset_top = 1760.0
+offset_right = 860.0
+offset_bottom = 1860.0
+mouse_filter = 0
+script = ExtResource("4_aim")
 
 [node name="PowerBar" type="Control" parent="."]
 offset_left = 980.0
@@ -128,15 +76,15 @@ script = ExtResource("3_spin")
 visible = false
 offset_left = 120.0
 offset_top = 180.0
-offset_right = 460.0
-offset_bottom = 660.0
+offset_right = 500.0
+offset_bottom = 700.0
 
 [node name="Margin" type="MarginContainer" parent="MenuPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="VBox" type="VBoxContainer" parent="MenuPanel/Margin"]
 layout_mode = 2
@@ -144,9 +92,32 @@ theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="MenuPanel/Margin/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.85, 0.42, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 text = "FOLD BILLIARDS"
+
+[node name="QuickRow" type="HBoxContainer" parent="MenuPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnCam" type="Button" parent="MenuPanel/Margin/VBox/QuickRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CAM"
+
+[node name="BtnUndo" type="Button" parent="MenuPanel/Margin/VBox/QuickRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "UNDO"
+
+[node name="BtnRerack" type="Button" parent="MenuPanel/Margin/VBox/QuickRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "RE-RACK"
 
 [node name="ModeRow" type="HBoxContainer" parent="MenuPanel/Margin/VBox"]
 layout_mode = 2
@@ -200,7 +171,7 @@ text = "HARD"
 [node name="BtnStyle" type="Button" parent="MenuPanel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-text = "STYLE: PIXEL"
+text = "STYLE: PIXEL 2D"
 
 [node name="BtnTrickShot" type="Button" parent="MenuPanel/Margin/VBox"]
 visible = false
@@ -219,7 +190,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
-text = "Version 1.1.0"
+text = "Version 1.3.1"
 
 [node name="BtnCheckUpdate" type="Button" parent="MenuPanel/Margin/VBox/UpdateRow"]
 custom_minimum_size = Vector2(138, 40)
@@ -228,7 +199,7 @@ text = "CHECK UPDATES"
 
 [node name="UpdateStatus" type="Label" parent="MenuPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.72, 0.42, 1)
+theme_override_colors/font_color = Color(0.99, 0.85, 0.42, 1)
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 2
 text = ""
@@ -264,6 +235,7 @@ theme_override_constants/separation = 12
 
 [node name="WinLabel" type="Label" parent="WinPanel/Margin/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.85, 0.42, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 autowrap_mode = 2

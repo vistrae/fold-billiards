@@ -1,7 +1,7 @@
 class_name GameHud
 extends Control
-## Adaptive HUD for Cover, Unfolded Square, and Landscape foldable layouts.
-## Handles controls, fine-aim arrow keypad, style toggle, menu, win overlay, and updates.
+## Minimalist ornate gold-and-plum HUD matching the reference billiards layout.
+## Top-right hamburger opens controls; centered bottom arrow bar provides fine cue aiming.
 
 signal power_changed(power: float)
 signal shot_released(power: float)
@@ -19,31 +19,17 @@ signal trick_shot_cycled
 signal check_update_pressed
 signal download_update_pressed
 
-const FINE_STEP_RAD := 0.0035     # ~0.2 deg per tap
-const COARSE_STEP_RAD := 0.0175   # ~1.0 deg per tap
-const FINE_HOLD_RATE := 0.14      # rad/s while held
-const COARSE_HOLD_RATE := 0.62    # rad/s while held
-
-@onready var status_panel: PanelContainer = $StatusPanel
-@onready var mode_label: Label = $StatusPanel/VBox/ModeLabel
-@onready var info_label: Label = $StatusPanel/VBox/InfoLabel
-@onready var posture_badge: Label = $StatusPanel/VBox/PostureLabel
-@onready var action_row: BoxContainer = $ActionRow
-@onready var fine_aim_row: HBoxContainer = $FineAimRow
+@onready var turn_badge: Label = $TurnBadge
+@onready var toast_label: Label = $ToastLabel
+@onready var btn_menu: TextureButton = $BtnMenu
+@onready var aim_bar: OrnateAimBar = $OrnateAimBar
 @onready var power_bar: PowerBar = $PowerBar
 @onready var spin_pad: SpinPad = $SpinPad
 
-@onready var btn_menu: Button = $ActionRow/BtnMenu
-@onready var btn_cam: Button = $ActionRow/BtnCam
-@onready var btn_undo: Button = $ActionRow/BtnUndo
-@onready var btn_rerack: Button = $ActionRow/BtnRerack
-
-@onready var btn_aim_cl: Button = $FineAimRow/BtnAimCoarseL
-@onready var btn_aim_fl: Button = $FineAimRow/BtnAimFineL
-@onready var btn_aim_fr: Button = $FineAimRow/BtnAimFineR
-@onready var btn_aim_cr: Button = $FineAimRow/BtnAimCoarseR
-
 @onready var menu_panel: PanelContainer = $MenuPanel
+@onready var btn_cam: Button = $MenuPanel/Margin/VBox/QuickRow/BtnCam
+@onready var btn_undo: Button = $MenuPanel/Margin/VBox/QuickRow/BtnUndo
+@onready var btn_rerack: Button = $MenuPanel/Margin/VBox/QuickRow/BtnRerack
 @onready var btn_eight: Button = $MenuPanel/Margin/VBox/ModeRow/BtnEight
 @onready var btn_nine: Button = $MenuPanel/Margin/VBox/ModeRow/BtnNine
 @onready var btn_practice: Button = $MenuPanel/Margin/VBox/ModeRow/BtnPractice
@@ -65,26 +51,60 @@ const COARSE_HOLD_RATE := 0.62    # rad/s while held
 @onready var btn_rematch: Button = $WinPanel/Margin/VBox/BtnRematch
 @onready var btn_win_menu: Button = $WinPanel/Margin/VBox/BtnWinMenu
 
+var _has_update_dot := false
+
 
 func _ready() -> void:
+	_apply_ornate_theme()
 	_wire_controls()
 	get_viewport().size_changed.connect(apply_layout)
 	apply_layout()
+
+
+func _apply_ornate_theme() -> void:
+	btn_menu.texture_normal = PixelUiSkin.build_menu_button_texture(false, false)
+	btn_menu.texture_pressed = PixelUiSkin.build_menu_button_texture(true, false)
+	menu_panel.add_theme_stylebox_override("panel", PixelUiSkin.make_panel_style())
+	win_panel.add_theme_stylebox_override("panel", PixelUiSkin.make_panel_style())
+
+	var norm := PixelUiSkin.make_button_style(false, false)
+	var press := PixelUiSkin.make_button_style(true, false)
+	for btn in [
+		btn_cam, btn_undo, btn_rerack, btn_eight, btn_nine, btn_practice,
+		btn_opponent, btn_easy, btn_med, btn_hard, btn_style, btn_trick_shot,
+		btn_check_update, btn_download_update, btn_close_menu, btn_rematch, btn_win_menu,
+	]:
+		var b := btn as Button
+		b.add_theme_stylebox_override("normal", norm)
+		b.add_theme_stylebox_override("hover", norm)
+		b.add_theme_stylebox_override("pressed", press)
+		b.add_theme_color_override("font_color", PixelUiSkin.CREAM)
+
+
+func _refresh_menu_icon() -> void:
+	btn_menu.texture_normal = PixelUiSkin.build_menu_button_texture(false, _has_update_dot)
+	btn_menu.texture_pressed = PixelUiSkin.build_menu_button_texture(true, _has_update_dot)
 
 
 func _wire_controls() -> void:
 	power_bar.power_changed.connect(func(p: float) -> void: power_changed.emit(p))
 	power_bar.shot_released.connect(func(p: float) -> void: shot_released.emit(p))
 	spin_pad.spin_changed.connect(func(s: Vector2) -> void: spin_changed.emit(s))
+	aim_bar.aim_nudge.connect(func(d: float) -> void: aim_nudge.emit(d))
+	aim_bar.aim_hold_changed.connect(func(r: float) -> void: aim_hold_changed.emit(r))
 	btn_menu.pressed.connect(toggle_menu)
-	btn_cam.pressed.connect(func() -> void: camera_toggled.emit())
-	btn_undo.pressed.connect(func() -> void: undo_pressed.emit())
-	btn_rerack.pressed.connect(func() -> void: rerack_pressed.emit())
-
-	_bind_aim_button(btn_aim_cl, -COARSE_STEP_RAD, -COARSE_HOLD_RATE)
-	_bind_aim_button(btn_aim_fl, -FINE_STEP_RAD, -FINE_HOLD_RATE)
-	_bind_aim_button(btn_aim_fr, FINE_STEP_RAD, FINE_HOLD_RATE)
-	_bind_aim_button(btn_aim_cr, COARSE_STEP_RAD, COARSE_HOLD_RATE)
+	btn_cam.pressed.connect(func() -> void:
+		camera_toggled.emit()
+		close_menu()
+	)
+	btn_undo.pressed.connect(func() -> void:
+		undo_pressed.emit()
+		close_menu()
+	)
+	btn_rerack.pressed.connect(func() -> void:
+		rerack_pressed.emit()
+		close_menu()
+	)
 
 	btn_eight.pressed.connect(func() -> void: _pick_mode(MatchState.Mode.EIGHT_BALL))
 	btn_nine.pressed.connect(func() -> void: _pick_mode(MatchState.Mode.NINE_BALL))
@@ -101,19 +121,6 @@ func _wire_controls() -> void:
 
 	btn_rematch.pressed.connect(_on_rematch)
 	btn_win_menu.pressed.connect(_on_win_menu)
-
-
-func _bind_aim_button(btn: Button, step_rad: float, hold_rate: float) -> void:
-	btn.button_down.connect(func() -> void:
-		aim_nudge.emit(step_rad)
-		aim_hold_changed.emit(hold_rate)
-	)
-	btn.button_up.connect(func() -> void: aim_hold_changed.emit(0.0))
-	btn.mouse_exited.connect(func() -> void:
-		if not btn.button_pressed:
-			return
-		aim_hold_changed.emit(0.0)
-	)
 
 
 func _pick_mode(mode_id: int) -> void:
@@ -158,17 +165,17 @@ func hide_winner() -> void:
 	win_panel.visible = false
 
 
-func set_status(mode_text: String, info_text: String, posture_text: String) -> void:
-	mode_label.text = mode_text
-	info_label.text = info_text
-	posture_badge.text = posture_text
+func set_status(mode_text: String, info_text: String, _posture_text: String) -> void:
+	turn_badge.text = mode_text
+	var is_default := info_text.begins_with("Drag felt") or info_text == "Rolling..."
+	toast_label.visible = (info_text != "" and not is_default)
+	toast_label.text = info_text
 
 
 func set_shot_enabled(enabled: bool) -> void:
 	var allow := enabled and not is_overlay_open()
 	power_bar.set_enabled(allow)
-	for btn in [btn_aim_cl, btn_aim_fl, btn_aim_fr, btn_aim_cr]:
-		(btn as Button).disabled = not allow
+	aim_bar.set_enabled(allow)
 
 
 func set_spin_display(s: Vector2) -> void:
@@ -184,15 +191,17 @@ func set_menu_state(
 	app_version: String
 ) -> void:
 	var is_practice := mode == MatchState.Mode.PRACTICE
-	btn_eight.modulate = Color(1.0, 0.88, 0.45) if mode == MatchState.Mode.EIGHT_BALL else Color.WHITE
-	btn_nine.modulate = Color(1.0, 0.88, 0.45) if mode == MatchState.Mode.NINE_BALL else Color.WHITE
-	btn_practice.modulate = Color(1.0, 0.88, 0.45) if is_practice else Color.WHITE
+	var active := PixelUiSkin.make_button_style(false, true)
+	var idle := PixelUiSkin.make_button_style(false, false)
+	btn_eight.add_theme_stylebox_override("normal", active if mode == MatchState.Mode.EIGHT_BALL else idle)
+	btn_nine.add_theme_stylebox_override("normal", active if mode == MatchState.Mode.NINE_BALL else idle)
+	btn_practice.add_theme_stylebox_override("normal", active if is_practice else idle)
 	btn_opponent.visible = not is_practice
 	btn_opponent.text = "OPPONENT: VS AI" if vs_ai else "OPPONENT: 2P LOCAL"
 	diff_row.visible = (not is_practice) and vs_ai
-	btn_easy.modulate = Color(1.0, 0.88, 0.45) if difficulty == 0 else Color.WHITE
-	btn_med.modulate = Color(1.0, 0.88, 0.45) if difficulty == 1 else Color.WHITE
-	btn_hard.modulate = Color(1.0, 0.88, 0.45) if difficulty == 2 else Color.WHITE
+	btn_easy.add_theme_stylebox_override("normal", active if difficulty == 0 else idle)
+	btn_med.add_theme_stylebox_override("normal", active if difficulty == 1 else idle)
+	btn_hard.add_theme_stylebox_override("normal", active if difficulty == 2 else idle)
 	btn_style.text = "STYLE: %s" % style_label
 	btn_trick_shot.visible = is_practice
 	btn_trick_shot.text = "DRILL: %s" % trick_name
@@ -206,13 +215,15 @@ func set_update_status(text: String) -> void:
 func show_update_download(version: String, is_patch: bool = true) -> void:
 	btn_download_update.visible = true
 	btn_download_update.text = ("PATCH %s (FAST)" % version) if is_patch else ("DOWNLOAD APK %s" % version)
-	btn_menu.text = "MENU •"
+	_has_update_dot = true
+	_refresh_menu_icon()
 
 
 func show_patch_ready(version: String) -> void:
 	btn_download_update.visible = true
 	btn_download_update.text = "QUIT TO APPLY %s" % version
-	btn_menu.text = "MENU •"
+	_has_update_dot = true
+	_refresh_menu_icon()
 
 
 func apply_layout() -> void:
@@ -228,62 +239,54 @@ func apply_layout() -> void:
 	var right := float(margins["right"])
 	var bottom := float(margins["bottom"])
 
-	status_panel.position = Vector2(left, top)
 	if posture == FoldLayout.Posture.COVER:
-		mode_label.add_theme_font_size_override("font_size", 32)
-		info_label.add_theme_font_size_override("font_size", 22)
-		posture_badge.add_theme_font_size_override("font_size", 18)
-		status_panel.custom_minimum_size = Vector2(v_size.x - left - right, 0.0)
-		status_panel.size = Vector2(v_size.x - left - right, 0.0)
-		status_panel.call_deferred("reset_size")
+		# Top-right ornate hamburger menu button + subtle top-left turn label
+		btn_menu.position = Vector2(v_size.x - right - 104.0, top + 4.0)
+		btn_menu.size = Vector2(104.0, 104.0)
 
-		power_bar.position = Vector2(v_size.x - right - 92.0, v_size.y - bottom - 470.0)
-		power_bar.size = Vector2(86.0, 320.0)
-		spin_pad.position = Vector2(left + 6.0, v_size.y - bottom - 270.0)
-		spin_pad.size = Vector2(142.0, 142.0)
+		turn_badge.add_theme_font_size_override("font_size", 28)
+		turn_badge.position = Vector2(left + 4.0, top + 6.0)
+		turn_badge.size = Vector2(v_size.x - left - right - 140.0, 44.0)
 
-		fine_aim_row.position = Vector2(left + 168.0, v_size.y - bottom - 216.0)
-		fine_aim_row.size = Vector2(minf(460.0, v_size.x - left - right - 290.0), 86.0)
-		for btn in [btn_aim_cl, btn_aim_fl, btn_aim_fr, btn_aim_cr]:
-			(btn as Button).custom_minimum_size = Vector2(72.0, 82.0)
-			(btn as Button).add_theme_font_size_override("font_size", 38)
+		toast_label.add_theme_font_size_override("font_size", 22)
+		toast_label.position = Vector2(left + 4.0, top + 48.0)
+		toast_label.size = Vector2(v_size.x - left - right - 140.0, 64.0)
 
-		action_row.vertical = false
-		for btn in [btn_menu, btn_cam, btn_undo, btn_rerack]:
-			(btn as Button).custom_minimum_size = Vector2(0.0, 82.0)
-			(btn as Button).add_theme_font_size_override("font_size", 26)
-		action_row.position = Vector2(left, v_size.y - bottom - 96.0)
-		action_row.size = Vector2(v_size.x - left - right, 86.0)
-	else:
-		mode_label.add_theme_font_size_override("font_size", 24)
-		info_label.add_theme_font_size_override("font_size", 16)
-		posture_badge.add_theme_font_size_override("font_size", 13)
-		status_panel.custom_minimum_size = Vector2(minf(440.0, v_size.x - left - right - 104.0), 0.0)
-		status_panel.size = Vector2(minf(440.0, v_size.x - left - right - 104.0), 0.0)
-		status_panel.call_deferred("reset_size")
+		# Centered bottom ornate < -- ◆ -- > aim bar
+		var bar_w := minf(660.0, v_size.x - left - right - 40.0)
+		aim_bar.size = Vector2(bar_w, 108.0)
+		aim_bar.position = Vector2((v_size.x - bar_w) * 0.5, v_size.y - bottom - 122.0)
 
-		power_bar.position = Vector2(v_size.x - right - 82.0, v_size.y * 0.5 - 150.0)
-		power_bar.size = Vector2(72.0, 300.0)
-		spin_pad.position = Vector2(left + 8.0, v_size.y - bottom - 134.0)
+		# Sleek power bar on right & spin pad lower-left
+		power_bar.position = Vector2(v_size.x - right - 74.0, v_size.y * 0.5 - 150.0)
+		power_bar.size = Vector2(68.0, 320.0)
+		spin_pad.position = Vector2(left + 4.0, v_size.y - bottom - 266.0)
 		spin_pad.size = Vector2(118.0, 118.0)
+	else:
+		btn_menu.position = Vector2(v_size.x - right - 82.0, top + 4.0)
+		btn_menu.size = Vector2(78.0, 78.0)
 
-		fine_aim_row.position = Vector2(v_size.x - right - 280.0, v_size.y - bottom - 78.0)
-		fine_aim_row.size = Vector2(272.0, 56.0)
-		for btn in [btn_aim_cl, btn_aim_fl, btn_aim_fr, btn_aim_cr]:
-			(btn as Button).custom_minimum_size = Vector2(58.0, 54.0)
-			(btn as Button).add_theme_font_size_override("font_size", 26)
+		turn_badge.add_theme_font_size_override("font_size", 22)
+		turn_badge.position = Vector2(left + 4.0, top + 8.0)
+		turn_badge.size = Vector2(280.0, 34.0)
 
-		action_row.vertical = true
-		for btn in [btn_menu, btn_cam, btn_undo, btn_rerack]:
-			(btn as Button).custom_minimum_size = Vector2(0.0, 48.0)
-			(btn as Button).add_theme_font_size_override("font_size", 16)
-		action_row.position = Vector2(left, top + 112.0)
-		action_row.size = Vector2(156.0, 232.0)
+		toast_label.add_theme_font_size_override("font_size", 17)
+		toast_label.position = Vector2(left + 4.0, top + 44.0)
+		toast_label.size = Vector2(240.0, 72.0)
 
-	var menu_w := minf(400.0, v_size.x - left - right - 24.0)
+		var bar_w := minf(440.0, v_size.x - left - right - 260.0)
+		aim_bar.size = Vector2(bar_w, 72.0)
+		aim_bar.position = Vector2((v_size.x - bar_w) * 0.5, v_size.y - bottom - 84.0)
+
+		power_bar.position = Vector2(v_size.x - right - 76.0, v_size.y * 0.5 - 140.0)
+		power_bar.size = Vector2(66.0, 280.0)
+		spin_pad.position = Vector2(left + 10.0, v_size.y - bottom - 124.0)
+		spin_pad.size = Vector2(106.0, 106.0)
+
+	var menu_w := minf(420.0, v_size.x - left - right - 24.0)
 	menu_panel.size = Vector2(menu_w, 0.0)
 	menu_panel.position = (v_size - menu_panel.get_combined_minimum_size()) * 0.5
 
-	var win_w := minf(360.0, v_size.x - left - right - 32.0)
+	var win_w := minf(380.0, v_size.x - left - right - 32.0)
 	win_panel.size = Vector2(win_w, 0.0)
 	win_panel.position = (v_size - win_panel.get_combined_minimum_size()) * 0.5

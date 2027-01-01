@@ -146,7 +146,7 @@ func _on_aim_nudge(delta_rad: float) -> void:
 
 func _on_aim_hold_changed(rate_rad_per_sec: float) -> void:
 	_aim_hold_rate = rate_rad_per_sec
-	_aim_hold_delay = 0.22 if absf(rate_rad_per_sec) > 1e-4 else 0.0
+	_aim_hold_delay = 0.0
 
 
 func _on_style_toggled() -> void:
