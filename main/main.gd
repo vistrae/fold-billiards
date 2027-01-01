@@ -8,15 +8,19 @@ extends Node3D
 @onready var table_visuals: TableVisuals = $Table
 @onready var camera: Camera3D = $Camera3D
 @onready var pixel_filter: ColorRect = $PixelLayer/PixelFilter
+@onready var pixel_2d_layer: CanvasLayer = $Pixel2DLayer
 @onready var hud: GameHud = $CanvasLayer/HUD
+
+enum VisualStyle { PIXEL_2D, PIXEL_3D, SMOOTH_3D }
 
 var state := MatchState.new()
 var sfx := SfxPlayer.new()
 var updater := AppUpdater.new()
+var pixel_table: PixelTableView
 
 var _pull_power := 0.0
 var _shot_camera := false
-var _pixel_style := true
+var _visual_style: VisualStyle = VisualStyle.PIXEL_2D
 var _dragging_aim := false
 var _dragging_cue := false
 var _placement_valid := true
@@ -58,8 +62,11 @@ func _ready() -> void:
 	updater.patch_ready.connect(hud.show_patch_ready)
 
 	state.mode = MatchState.Mode.EIGHT_BALL
-	table_visuals.setup(table_config, _pixel_style)
-	_apply_pixel_filter()
+	pixel_table = PixelTableView.new()
+	pixel_2d_layer.add_child(pixel_table)
+	pixel_table.setup(table_config)
+	table_visuals.setup(table_config, false)
+	_apply_visual_style()
 	_start_new_rack()
 	_connect_hud()
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -100,11 +107,17 @@ func _physics_process(delta: float) -> void:
 		_tick_fine_aim(delta)
 
 	var can_shoot := _is_human_turn() and not _pending_move and _winner == -1
-	table_visuals.sync_balls(state)
 	var show_cue := not _pending_move and _winner == -1 and (_is_human_turn() or _ai_phase == 2)
-	table_visuals.update_aim_and_cue(state, show_cue, _pull_power, _placement_valid)
+	if _visual_style == VisualStyle.PIXEL_2D:
+		pixel_table.set_zoom_cue(_shot_camera)
+		pixel_table.update_view(
+			state, show_cue, _pull_power, _placement_valid, get_viewport().get_visible_rect().size
+		)
+	else:
+		table_visuals.sync_balls(state)
+		table_visuals.update_aim_and_cue(state, show_cue, _pull_power, _placement_valid)
+		_update_camera(false, delta)
 	hud.set_shot_enabled(can_shoot and _placement_valid)
-	_update_camera(false, delta)
 
 
 func _tick_fine_aim(delta: float) -> void:
@@ -137,17 +150,22 @@ func _on_aim_hold_changed(rate_rad_per_sec: float) -> void:
 
 
 func _on_style_toggled() -> void:
-	_pixel_style = not _pixel_style
-	table_visuals.set_pixel_style(_pixel_style)
-	_apply_pixel_filter()
+	_visual_style = ((int(_visual_style) + 1) % 3) as VisualStyle
+	_apply_visual_style()
 	_sync_menu_ui()
 
 
-func _apply_pixel_filter() -> void:
+func _apply_visual_style() -> void:
+	var is_2d := (_visual_style == VisualStyle.PIXEL_2D)
+	var is_pix_3d := (_visual_style == VisualStyle.PIXEL_3D)
+	pixel_table.visible = is_2d
+	pixel_2d_layer.visible = is_2d
+	table_visuals.visible = not is_2d
+	table_visuals.set_pixel_style(is_pix_3d)
 	var mat := pixel_filter.material as ShaderMaterial
 	if mat != null:
-		mat.set_shader_parameter("enabled", _pixel_style)
-	pixel_filter.visible = _pixel_style
+		mat.set_shader_parameter("enabled", is_pix_3d)
+	pixel_filter.visible = is_pix_3d
 
 
 func _record_step_events(ev: Dictionary) -> void:
@@ -394,8 +412,9 @@ func _on_update_available(version: String, is_patch: bool, _url: String) -> void
 func _sync_menu_ui() -> void:
 	var names := TrickShots.preset_names()
 	var trick_name: String = names[_trick_idx] if _trick_idx < names.size() else "Rack"
+	var style_names := ["PIXEL 2D", "PIXEL 3D", "SMOOTH 3D"]
 	hud.set_menu_state(
-		int(state.mode), _vs_ai, _ai_difficulty, _pixel_style, trick_name, updater.active_version()
+		int(state.mode), _vs_ai, _ai_difficulty, style_names[int(_visual_style)], trick_name, updater.active_version()
 	)
 
 
@@ -459,6 +478,8 @@ func _drag_cue_ball(screen_pos: Vector2) -> void:
 
 
 func _ray_to_felt(screen_pos: Vector2) -> Variant:
+	if _visual_style == VisualStyle.PIXEL_2D:
+		return pixel_table.screen_to_felt(screen_pos)
 	var origin := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
 	if absf(dir.y) < 1e-4:

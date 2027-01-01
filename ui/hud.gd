@@ -179,7 +179,7 @@ func set_menu_state(
 	mode: int,
 	vs_ai: bool,
 	difficulty: int,
-	pixel_style: bool,
+	style_label: String,
 	trick_name: String,
 	app_version: String
 ) -> void:
@@ -193,7 +193,7 @@ func set_menu_state(
 	btn_easy.modulate = Color(1.0, 0.88, 0.45) if difficulty == 0 else Color.WHITE
 	btn_med.modulate = Color(1.0, 0.88, 0.45) if difficulty == 1 else Color.WHITE
 	btn_hard.modulate = Color(1.0, 0.88, 0.45) if difficulty == 2 else Color.WHITE
-	btn_style.text = "STYLE: PIXEL" if pixel_style else "STYLE: SMOOTH"
+	btn_style.text = "STYLE: %s" % style_label
 	btn_trick_shot.visible = is_practice
 	btn_trick_shot.text = "DRILL: %s" % trick_name
 	version_label.text = "Version %s" % app_version
@@ -267,7 +267,7 @@ func apply_layout() -> void:
 		spin_pad.position = Vector2(left + 8.0, v_size.y - bottom - 134.0)
 		spin_pad.size = Vector2(118.0, 118.0)
 
-		fine_aim_row.position = Vector2(v_size.x - right - 280.0, v_size.y - bottom - 68.0)
+		fine_aim_row.position = Vector2(v_size.x - right - 280.0, v_size.y - bottom - 78.0)
 		fine_aim_row.size = Vector2(272.0, 56.0)
 		for btn in [btn_aim_cl, btn_aim_fl, btn_aim_fr, btn_aim_cr]:
 			(btn as Button).custom_minimum_size = Vector2(58.0, 54.0)

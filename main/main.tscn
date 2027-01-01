@@ -11,7 +11,7 @@ shader_parameter/pixel_size = 2.2
 shader_parameter/color_levels = 24.0
 shader_parameter/dither_strength = 0.16
 shader_parameter/saturation_boost = 1.12
-shader_parameter/enabled = true
+shader_parameter/enabled = false
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -26,6 +26,7 @@ fov = 42.0
 layer = 0
 
 [node name="PixelFilter" type="ColorRect" parent="PixelLayer"]
+visible = false
 material = SubResource("PixelMat")
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,6 +34,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="Pixel2DLayer" type="CanvasLayer" parent="."]
+layer = 0
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 layer = 1
